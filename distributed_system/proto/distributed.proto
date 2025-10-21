@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package distributed;
+
+service ClientService {
+  rpc Login(LoginRequest) returns (LoginResponse);
+  rpc Logout(LogoutRequest) returns (StatusResponse);
+  rpc Post(PostRequest) returns (StatusResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+
+  rpc StreamUpdates(StreamRequest) returns (stream StreamUpdate);
+}
+
+service LLMService {
+  rpc GetLLMAnswer(LLMRequest) returns (LLMResponse);
+}
+
+service RaftService {
+  rpc RequestVote(RequestVoteRequest) returns (RequestVoteReply);
+  rpc AppendEntries(AppendEntriesRequest) returns (AppendEntriesReply);
+}
+
+message LoginRequest { string username = 1; string password = 2; }
+message LoginResponse { bool success = 1; string token = 2; }
+message LogoutRequest { string token = 1; }
+message StatusResponse { bool success = 1; string message = 2; }
+
+message PostRequest { string token = 1; string type = 2; string data = 3; }
+message GetRequest { string token = 1; string type = 2; repeated string params = 3; }
+message GetResponse { bool success = 1; repeated Entry entries = 2; }
+message Entry { string id = 1; string data = 2; }
+
+message StreamRequest {
+  string token = 1;  // client authentication (reuse existing tokens)
+  string document_id = 2; // optional: which document to subscribe to
+}
+
+message StreamUpdate {
+  string document_id = 1;
+  string sender = 2;
+  string data = 3;
+  int32 log_index = 4;
+}
+
+message LLMRequest { string requestId = 1; string query = 2; string context = 3; }
+message LLMResponse { string requestId = 1; string answer = 2; }
+
+message RequestVoteRequest { string from = 1; string to = 2; int32 term = 3; int32 lastLogIndex = 4; int32 lastLogTerm = 5; }
+message RequestVoteReply { string from = 1; string to = 2; int32 term = 3; bool voteGranted = 4; }
+message AppendEntriesRequest { string from = 1; string to = 2; int32 term = 3; int32 prevIndex = 4; int32 prevTerm = 5; int32 commitIndex = 6; repeated Entry entries = 7; }
+message AppendEntriesReply { string from = 1; string to = 2; int32 term = 3; bool entryAppended = 4; int32 matchIndex = 5; }
